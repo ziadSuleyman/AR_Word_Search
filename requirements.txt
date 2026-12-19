@@ -1,0 +1,7 @@
+jupyterlab
+ipykernel
+numpy
+opencv-python
+matplotlib
+pandas
+pytest

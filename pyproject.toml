@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ar-word-search"
+version = "0.1.0"
+description = "Real-Time AR Word Search Solver"
+requires-python = ">=3.10"
+dependencies = ["numpy", "opencv-python"]
+
+[project.optional-dependencies]
+dev = ["jupyterlab", "ipykernel", "matplotlib", "pandas", "pytest"]
+
+[project.scripts]
+ar-wordsearch = "ar_wordsearch.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
