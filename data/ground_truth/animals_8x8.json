@@ -1,0 +1,65 @@
+{
+  "image": "test_images/t2_examples/animals_8x8.png",
+  "rows": [
+    "TIGERAHV",
+    "OPZFWTJG",
+    "TPQLDYKL",
+    "THAHXKLI",
+    "EIONAVKO",
+    "RMVYDPSN",
+    "YZBAPAWT",
+    "DZEBRASO"
+  ],
+  "words": {
+    "TIGER": [
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        1
+      ]
+    ],
+    "LION": [
+      [
+        2,
+        7
+      ],
+      [
+        1,
+        0
+      ]
+    ],
+    "ZEBRA": [
+      [
+        7,
+        1
+      ],
+      [
+        0,
+        1
+      ]
+    ],
+    "PANDA": [
+      [
+        2,
+        1
+      ],
+      [
+        1,
+        1
+      ]
+    ],
+    "OTTER": [
+      [
+        1,
+        0
+      ],
+      [
+        1,
+        0
+      ]
+    ]
+  }
+}

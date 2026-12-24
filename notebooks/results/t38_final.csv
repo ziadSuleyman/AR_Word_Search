@@ -1,0 +1,13 @@
+sheet,mode,correct,cells,words,exact,uncertain,false_paths,ms
+animals_8x8,baseline,63,64,5,4,0,0,158.5
+animals_8x8,enhanced,64,64,5,5,0,0,176.3
+foods_14x10,baseline,139,140,5,5,0,0,329.3
+foods_14x10,enhanced,139,140,5,5,0,0,359.5
+jobs_12x12,baseline,136,144,5,4,1,0,343.8
+jobs_12x12,enhanced,144,144,5,5,0,0,395.6
+space_10x14,baseline,136,140,5,4,0,0,329.8
+space_10x14,enhanced,140,140,5,5,0,0,388.7
+sports_16x16,baseline,239,256,5,2,3,0,595.2
+sports_16x16,enhanced,254,256,5,4,1,0,717.0
+jobs_extra,baseline,135,144,12,9,1,0,345.9
+jobs_extra,enhanced,138,144,12,10,0,0,386.5

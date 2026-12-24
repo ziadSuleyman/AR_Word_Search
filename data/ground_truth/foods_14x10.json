@@ -1,0 +1,71 @@
+{
+  "image": "test_images/t2_examples/foods_14x10.png",
+  "rows": [
+    "APPLETSVON",
+    "CUOUUPHKNR",
+    "APVVDSYNOB",
+    "RMAVTWJQVR",
+    "RBHSKSKBIE",
+    "OKYJTEOCEA",
+    "TUWEFAGSLD",
+    "WYTJEAAMJF",
+    "ADIZYJWRXF",
+    "UAKZYSYSSV",
+    "NIZLVJTWQI",
+    "HIMTXPRNUD",
+    "JJJXNCMVMR",
+    "JCHEESEKAQ"
+  ],
+  "words": {
+    "APPLE": [
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        1
+      ]
+    ],
+    "BREAD": [
+      [
+        2,
+        9
+      ],
+      [
+        1,
+        0
+      ]
+    ],
+    "CHEESE": [
+      [
+        13,
+        1
+      ],
+      [
+        0,
+        1
+      ]
+    ],
+    "PASTA": [
+      [
+        2,
+        1
+      ],
+      [
+        1,
+        1
+      ]
+    ],
+    "CARROT": [
+      [
+        1,
+        0
+      ],
+      [
+        1,
+        0
+      ]
+    ]
+  }
+}

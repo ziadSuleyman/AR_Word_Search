@@ -1,0 +1,73 @@
+{
+  "image": "test_images/t2_examples/sports_16x16.png",
+  "rows": [
+    "TENNISGQDYUCTQVU",
+    "SNLTSWOMNUUBQSEU",
+    "WRYCGKGIWGIVZAGS",
+    "IQUMANERIBYTPQRO",
+    "MQZGVMNSEBQGSEUC",
+    "MLDFBMEDLLJYUNIC",
+    "IMWGZYHEBCXMPDME",
+    "NQGMIFYKFYKRWVRR",
+    "GZQJCJRJHCQTTGWM",
+    "JYNQNXMFDKURDIRN",
+    "PCHQDLIXZKJNFQWR",
+    "SIPPSHAAYYNUJIDA",
+    "ENQLKPHJLTBRLNRF",
+    "LBWJTWOKGICLPPZG",
+    "DTLAZWSBCDULEOSM",
+    "OHOCKEYPCNJSUINE"
+  ],
+  "words": {
+    "TENNIS": [
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        1
+      ]
+    ],
+    "SOCCER": [
+      [
+        2,
+        15
+      ],
+      [
+        1,
+        0
+      ]
+    ],
+    "HOCKEY": [
+      [
+        15,
+        1
+      ],
+      [
+        0,
+        1
+      ]
+    ],
+    "RUGBY": [
+      [
+        2,
+        1
+      ],
+      [
+        1,
+        1
+      ]
+    ],
+    "SWIMMING": [
+      [
+        1,
+        0
+      ],
+      [
+        1,
+        0
+      ]
+    ]
+  }
+}

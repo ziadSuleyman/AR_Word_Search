@@ -1,0 +1,24 @@
+{
+  "image": "test_images/t2_examples/jobs_12x12.png",
+  "rows": [
+    "DOCTORCSFCNZ",
+    "FTSUNDVLNJEY",
+    "ANKVOLLFCOXP",
+    "RVUQETSJBZLI",
+    "MUTRJMMBOETL",
+    "ETJZSIXJBMUO",
+    "RDRMIEORYLET",
+    "QSCITVLUVKXH",
+    "GRQDVFUAUUUR",
+    "MSHUOLNOADGC",
+    "LRRMWOCTOQOO",
+    "CTEACHERZFHK"
+  ],
+  "words": {
+    "DOCTOR": [[0, 0], [0, 1]],
+    "PILOT": [[2, 11], [1, 0]],
+    "TEACHER": [[11, 1], [0, 1]],
+    "NURSE": [[2, 1], [1, 1]],
+    "FARMER": [[1, 0], [1, 0]]
+  }
+}

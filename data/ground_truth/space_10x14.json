@@ -1,0 +1,67 @@
+{
+  "image": "test_images/t2_examples/space_10x14.png",
+  "rows": [
+    "PLANETCZNEZWAE",
+    "MIKRTQLYJKKYZY",
+    "OCKAPUCXONWFZO",
+    "OVOCROZFFHVZZR",
+    "NRIMRHIDKUPLVB",
+    "EFLZEQVNOCHXTI",
+    "PUBXHTXZEXOOMT",
+    "PHDSJLZICSVJWS",
+    "FWNHRFIIFLZSRL",
+    "QROCKETTEMYKWP"
+  ],
+  "words": {
+    "PLANET": [
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        1
+      ]
+    ],
+    "ORBIT": [
+      [
+        2,
+        13
+      ],
+      [
+        1,
+        0
+      ]
+    ],
+    "ROCKET": [
+      [
+        9,
+        1
+      ],
+      [
+        0,
+        1
+      ]
+    ],
+    "COMET": [
+      [
+        2,
+        1
+      ],
+      [
+        1,
+        1
+      ]
+    ],
+    "MOON": [
+      [
+        1,
+        0
+      ],
+      [
+        1,
+        0
+      ]
+    ]
+  }
+}
