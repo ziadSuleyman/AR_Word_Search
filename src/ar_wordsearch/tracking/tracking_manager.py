@@ -26,6 +26,8 @@ class TrackingManager:
             TrackingState.LOST
         }:
             return False
+        if current_state == TrackingState.LOST:
+            self.state_machine.transition(TrackingState.SEARCH)
 
         points_count = self.tracker.initialize(
             frame,
