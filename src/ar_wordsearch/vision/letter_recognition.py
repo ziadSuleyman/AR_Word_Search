@@ -3,7 +3,7 @@
 import cv2 as cv
 import numpy as np
 
-from .character_processing import normalize_character
+from .character_processing import normalize_character, recover_character
 from .character_features import geometry, penalty
 
 
@@ -48,7 +48,88 @@ def recognize_character(glyph, templates, *, features=()):
     return rank_scores(match_scores(glyph, templates), glyph, features)
 
 
+def _shape_vectors(glyph):
+    """Normalized correlation vector and left/right contours in relative units."""
+    pixels = cv.GaussianBlur(glyph, (7, 7), 1.4).astype(np.float32).ravel()
+    pixels -= pixels.mean()
+    pixels /= max(1., np.linalg.norm(pixels))
+    x, y, w, h = cv.boundingRect(glyph)
+    if not w:
+        return pixels, np.zeros(48, dtype=np.float32)
+    ink = cv.resize(glyph[y:y+h, x:x+w], (24, 24)) > 100
+    edges = np.r_[ink.argmax(1), ink[:, ::-1].argmax(1)]
+    return pixels, edges.astype(np.float32) / 24
+
+
+def _geometry_vectors(masks, edges):
+    """Spread of four contour profiles and enclosed background components."""
+    vertical = np.stack([_shape_vectors(mask.T)[1] for mask in masks])
+    spread = np.hstack((edges, vertical)).reshape(-1, 4, 24).std(axis=2)
+    holes = np.array([cv.connectedComponents(255 - mask)[0] - 2 for mask in masks])
+    return spread, holes
+
+
+def _board_quality(scores, groups, masks):
+    """Mean best score plus distinct-letter margin. Missing cells contribute zero."""
+    by_letter = np.column_stack([scores[:, idx].max(axis=1) for idx in groups])
+    top = np.sort(by_letter, axis=1)[:, -2:]
+    return np.mean(np.where([m.any() for m in masks], 2*top[:, 1] - top[:, 0], 0))
+
+
+_SHAPE_MODES = ("shape", "recovered", "geometry", "fusion")
+
+
+def _shape_readings(cells, templates, mode):
+    """Apply one scoring rule to every label, with no reference to board contents."""
+    keys = [(font, ch) for font, bank in templates.items() for ch in bank]
+    if len({ch for _, ch in keys}) < 3:
+        raise ValueError("At least three distinct template letters are required")
+    refs = [templates[f][ch] for f, ch in keys]
+    vectors, contours = map(np.stack, zip(*map(_shape_vectors, refs)))
+    geometric = mode in ("geometry", "fusion")
+    if geometric:
+        spread, holes = _geometry_vectors(refs, contours)
+
+    def compare(masks):
+        pixels, edges = map(np.stack, zip(*map(_shape_vectors, masks)))
+        scores = pixels @ vectors.T
+        for row, edge in zip(scores, edges):
+            row -= np.abs(contours - edge).mean(axis=1)
+        if geometric:
+            widths, counts = _geometry_vectors(masks, edges)
+            for row, width, count in zip(scores, widths, counts):
+                row -= .4 * np.abs(spread - width).sum(axis=1)
+                row -= .03 * (holes != count)
+        return scores
+
+    cells = list(cells)
+    extract = normalize_character if mode == "shape" else recover_character
+    masks = [extract(cell) for cell in cells]
+    all_scores = compare(masks)
+    if mode == "fusion":
+        lower = [recover_character(cell, threshold="lower") for cell in cells]
+        alternate = compare(lower)
+        labels = np.array([ch for _, ch in keys])
+        groups = [np.flatnonzero(labels == ch) for ch in np.unique(labels)]
+        delta = (_board_quality(alternate, groups, lower)
+                 - _board_quality(all_scores, groups, masks))
+        # Suppress fragmented low-threshold views. Blend before ranking labels.
+        weight = .75 if delta > 0 else (.25 if delta >= -.05 else 0.)
+        for i, glyph in enumerate(lower):
+            if glyph.any() and masks[i].any():
+                all_scores[i] = (1 - weight)*all_scores[i] + weight*alternate[i]
+    for mask, scores in zip(masks, all_scores):
+        best = {}
+        if mask.any():
+            for (font, ch), score in zip(keys, scores):
+                if ch not in best or score > best[ch]["score"]:
+                    best[ch] = dict(letter=ch, font=font, score=float(score))
+        yield rank_scores(best, mask)
+
+
 def read_cell(cell, templates, mode="baseline"):
+    if mode in _SHAPE_MODES:
+        return next(_shape_readings([cell], templates, mode))
     original = recognize_character(normalize_character(cell), templates)
     if mode == "baseline" or original["letter"] not in ("O", "D", "Q", "G"):
         return original
@@ -67,8 +148,10 @@ def recognize_grid(patches, templates, *, mode="baseline"):
         "margins": np.zeros(shape),
         "candidates": np.empty(shape, dtype=object),
     }
-    for pos in np.ndindex(shape):
-        reading = read_cell(patches[pos], templates, mode)
+    cells = (patches[pos] for pos in np.ndindex(shape))
+    readings = (_shape_readings(cells, templates, mode) if mode in _SHAPE_MODES else
+                (read_cell(cell, templates, mode) for cell in cells))
+    for pos, reading in zip(np.ndindex(shape), readings):
         result["letters"][pos] = reading["letter"]
         result["confidence"][pos] = reading["confidence"]
         result["margins"][pos] = reading["margin"]
