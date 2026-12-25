@@ -60,7 +60,7 @@ def warp_preview(image, quad):
     return cv.warpPerspective(image, matrix, (w, h))
 
 
-def clean_ink(warped):
+def _separate_ink(warped):
     gray = cv.GaussianBlur(to_grayscale(warped), (3, 3), 0)
     ink = cv.adaptiveThreshold(gray, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C,
                                cv.THRESH_BINARY_INV, 31, 8)
@@ -71,7 +71,32 @@ def clean_ink(warped):
     my, mx = max(2, round(h * .035)), max(2, round(w * .035))
     ink[:my] = ink[-my:] = 0
     ink[:, :mx] = ink[:, -mx:] = 0
-    return ink > 0
+    return ink > 0, horizontal, vertical
+
+
+def clean_ink(warped):
+    return _separate_ink(warped)[0]
+
+
+def _fit_rules(mask, axis):
+    """Fit equally spaced internal separators, excluding the outer frame."""
+    support = np.count_nonzero(mask, axis=axis) / mask.shape[axis]
+    active = support > .45
+    edge = round(len(active) * .035)
+    active[:edge] = active[-edge:] = False
+    spans = np.flatnonzero(np.diff(np.r_[False, active, False])).reshape(-1, 2)
+    count = len(spans) + 1
+    if not 8 <= count <= 16:
+        return None
+    centers = (spans.sum(axis=1) - 1) / 2
+    indices = np.arange(1, count)
+    step, first = np.polyfit(indices, centers, 1)
+    bounds = first + step * np.arange(count + 1)
+    residual = np.max(np.abs(centers - bounds[1:-1])) / step
+    margin = max(abs(first), abs(bounds[-1] - len(active) + 1)) / step
+    if residual > .12 or margin > .35:
+        return None
+    return bounds, residual, margin
 
 
 def fit_axis(profile):
@@ -92,9 +117,11 @@ def fit_axis(profile):
 
 
 def assess(warped):
-    ink = clean_ink(warped)
+    ink, horizontal, vertical = _separate_ink(warped)
     row_profile, column_profile = ink.sum(axis=1), ink.sum(axis=0)
-    y_fit, x_fit = fit_axis(row_profile), fit_axis(column_profile)
+    y_fit, x_fit = _fit_rules(horizontal, 1), _fit_rules(vertical, 0)
+    if y_fit is None or x_fit is None:
+        y_fit, x_fit = fit_axis(row_profile), fit_axis(column_profile)
     if y_fit is None or x_fit is None:
         return None
     y, y_error, y_margin = y_fit

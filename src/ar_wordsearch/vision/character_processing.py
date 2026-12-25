@@ -52,3 +52,18 @@ def normalize_character(cell, size=32, padding=4, *, threshold="otsu"):
     left, top = (size - nw) // 2, (size - nh) // 2
     canvas[top:top+nh, left:left+nw] = glyph
     return canvas
+
+
+def recover_character(cell, *, threshold="otsu"):
+    """Retry a failed extraction without the outer rim, preserving cell scale."""
+    glyph = normalize_character(cell, threshold=threshold)
+    if glyph.any():
+        return glyph
+    gray = to_grayscale(cell)
+    rim = max(1, round(min(gray.shape) * .1))
+    inner = gray[rim:-rim, rim:-rim]
+    if not inner.size or inner.min() == inner.max():
+        return glyph
+    clean = np.full_like(gray, inner.max())
+    clean[rim:-rim, rim:-rim] = inner
+    return normalize_character(clean, threshold=threshold)

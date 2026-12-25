@@ -29,3 +29,23 @@ def generate_templates():
             glyphs[letter] = normalize_character(cell)
         templates[name] = glyphs
     return templates
+
+
+def generate_print_templates():
+    """Extend the four OpenCV banks with packaged print styles for all A-Z."""
+    from pathlib import Path
+    from matplotlib import get_data_path
+    from PIL import Image, ImageDraw, ImageFont
+
+    banks = generate_templates()
+    directory = Path(get_data_path()) / "fonts" / "ttf"
+    for family in ("DejaVuSans", "DejaVuSerif", "DejaVuSansMono"):
+        for weight in ("", "-Bold"):
+            name = family + weight
+            font = ImageFont.truetype(str(directory / (name + ".ttf")), 32)
+            banks[name] = {}
+            for letter in ascii_uppercase:
+                cell = Image.new("L", (64, 64), 255)
+                ImageDraw.Draw(cell).text((32, 32), letter, font=font, anchor="mm", fill=0)
+                banks[name][letter] = normalize_character(np.asarray(cell))
+    return banks
