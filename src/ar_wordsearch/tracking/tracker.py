@@ -2,8 +2,8 @@
 import cv2
 import numpy as np
 
-from optical_flow import OpticalFlowTracker
-from homography import estimate_homography, transform_corners
+from .optical_flow import OpticalFlowTracker
+from .homography import estimate_homography, transform_corners
 
 
 class BoardTracker:

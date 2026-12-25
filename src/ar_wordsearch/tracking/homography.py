@@ -56,3 +56,14 @@ def transform_corners(corners, H):
     transformed = cv2.perspectiveTransform(corners, H)
 
     return transformed.reshape(4, 2)
+
+
+def rectify_tracked_grid(frame, reference, corners):
+    """Map the current board into the original T2 crop, including its margins."""
+    current = np.asarray(corners, dtype=np.float32).reshape(4, 2)
+    original = np.asarray(reference["frame_corners"], dtype=np.float32).reshape(4, 2)
+    matrix = reference["H"] @ cv2.getPerspectiveTransform(current, original)
+    height, width = reference["warped"].shape[:2]
+    return dict(rows=reference["rows"], cols=reference["cols"],
+                warped=cv2.warpPerspective(frame, matrix, (width, height)),
+                H=matrix, H_inv=np.linalg.inv(matrix))
