@@ -132,6 +132,7 @@ class TrackingSession:
         self.counts = Counter()
         self.seconds = Counter()
         self.reference = None
+        self.grid = None
         self.age = 0
 
     @staticmethod
@@ -179,6 +180,7 @@ class TrackingSession:
                 m.confirm_read()
                 m.start_tracking()
                 corners = grid["frame_corners"]
+                self.grid = grid
                 self.reference = self._appearance(frame, corners)
                 self.age = 0
                 self.counts["locks"] += 1
@@ -218,6 +220,8 @@ class TrackingSession:
                     info.update(success=False, reason=reason)
                 else:
                     self.counts["tracked"] += 1
+        if corners is None:
+            self.grid = None
         return dict(success=corners is not None, corners=corners, state=m.state,
                     tracking_info=info)
 
