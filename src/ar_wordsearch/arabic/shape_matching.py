@@ -32,7 +32,7 @@ def find_best_shape_match(
     if input_mask is None:
         raise ValueError("Input mask cannot be None.")
 
-    if not reference_masks:
+    if len(reference_masks) == 0:
         raise ValueError("No reference masks provided.")
 
     scores = []

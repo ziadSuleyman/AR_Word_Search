@@ -1,10 +1,11 @@
+
 import cv2
 import numpy as np
 
 from .grid_detection import group_lines
 
 
-def extract_arabic_cells(image, margin=3):
+def extract_arabic_cells(image, margin=3, return_coordinates=False):
     if image is None or image.size == 0:
         raise ValueError("Input image is empty.")
 
@@ -56,9 +57,11 @@ def extract_arabic_cells(image, margin=3):
         raise ValueError("Could not detect a valid grid.")
 
     cells = []
+    cell_coordinates = []
 
     for r in range(rows):
         row_cells = []
+        row_coordinates = []
 
         y1 = h_lines[r][1] + margin
         y2 = h_lines[r + 1][0] - margin
@@ -68,29 +71,38 @@ def extract_arabic_cells(image, margin=3):
             x2 = v_lines[c + 1][0] - margin
 
             cell = image[y1:y2, x1:x2].copy()
+
+            if cell.size == 0:
+                raise ValueError(
+                    f"Empty cell detected at ({r}, {c})."
+                )
+
             row_cells.append(cell)
 
+            row_coordinates.append({
+                "x1": x1,
+                "y1": y1,
+                "x2": x2,
+                "y2": y2
+            })
+
         cells.append(row_cells)
+        cell_coordinates.append(row_coordinates)
+
     cell_shapes = [
-    cell.shape[:2]
-    for row_cells in cells
-    for cell in row_cells
+        cell.shape[:2]
+        for row_cells in cells
+        for cell in row_cells
     ]
 
     heights = [shape[0] for shape in cell_shapes]
     widths = [shape[1] for shape in cell_shapes]
 
-    if min(heights) <= 0 or min(widths) <= 0:
-        raise ValueError("Invalid empty cells.")
-
     print("Grid dimensions:", rows, "x", cols)
-    print(
-        "Cell height range:",
-        min(heights), "-", max(heights)
-    )
-    print(
-        "Cell width range:",
-        min(widths), "-", max(widths)
-    )
+    print("Cell height range:", min(heights), "-", max(heights))
+    print("Cell width range:", min(widths), "-", max(widths))
+
+    if return_coordinates:
+        return cells, cell_coordinates
 
     return cells
