@@ -79,20 +79,34 @@ def _board_quality(scores, groups, masks):
 _SHAPE_MODES = ("shape", "recovered", "geometry", "fusion")
 
 
+class PreparedFusion:
+    """Precompute the fixed reference descriptors once for a camera session."""
+    def __init__(self, templates):
+        self.keys = [(f, ch) for f, bank in templates.items() for ch in bank]
+        refs = [templates[f][ch] for f, ch in self.keys]
+        self.vectors, self.contours = map(np.stack, zip(*map(_shape_vectors, refs)))
+        self.spread, self.holes = _geometry_vectors(refs, self.contours)
+
+
 def _shape_readings(cells, templates, mode):
     """Apply one scoring rule to every label, with no reference to board contents."""
-    keys = [(font, ch) for font, bank in templates.items() for ch in bank]
-    if len({ch for _, ch in keys}) < 3:
-        raise ValueError("At least three distinct template letters are required")
-    refs = [templates[f][ch] for f, ch in keys]
-    vectors, contours = map(np.stack, zip(*map(_shape_vectors, refs)))
-    geometric = mode in ("geometry", "fusion")
-    if geometric:
-        spread, holes = _geometry_vectors(refs, contours)
+    if isinstance(templates, PreparedFusion):
+        keys, vectors, contours = templates.keys, templates.vectors, templates.contours
+        spread, holes = templates.spread, templates.holes
+        geometric = True
+    else:
+        keys = [(font, ch) for font, bank in templates.items() for ch in bank]
+        if len({ch for _, ch in keys}) < 3:
+            raise ValueError("At least three distinct template letters are required")
+        refs = [templates[f][ch] for f, ch in keys]
+        vectors, contours = map(np.stack, zip(*map(_shape_vectors, refs)))
+        geometric = mode in ("geometry", "fusion")
+        if geometric:
+            spread, holes = _geometry_vectors(refs, contours)
 
     def compare(masks):
         pixels, edges = map(np.stack, zip(*map(_shape_vectors, masks)))
-        scores = pixels @ vectors.T
+        scores = cv.gemm(pixels, vectors, 1, None, 0, flags=cv.GEMM_2_T) if isinstance(templates, PreparedFusion) else pixels @ vectors.T
         for row, edge in zip(scores, edges):
             row -= np.abs(contours - edge).mean(axis=1)
         if geometric:
@@ -127,16 +141,48 @@ def _shape_readings(cells, templates, mode):
         yield rank_scores(best, mask)
 
 
+_RETRY = ("O", "D", "Q", "G")
+
+
 def read_cell(cell, templates, mode="baseline"):
     if mode in _SHAPE_MODES:
         return next(_shape_readings([cell], templates, mode))
     original = recognize_character(normalize_character(cell), templates)
-    if mode == "baseline" or original["letter"] not in ("O", "D", "Q", "G"):
+    if mode == "baseline" or original["letter"] not in _RETRY:
         return original
     mask = normalize_character(cell, threshold="lower")
     options = {"selective": (), "enhanced": ("edge", "guarded_tail")}
     revised = recognize_character(mask, templates, features=options[mode])
-    return revised if revised["letter"] in ("O", "D", "Q", "G") else original
+    return revised if revised["letter"] in _RETRY else original
+
+
+def _batch_readings(cells, templates, *, retry=False):
+    """Compute normalized cross-correlation for all glyph/template pairs."""
+    keys = [(font, ch) for font, bank in templates.items() for ch in bank]
+    def vectors(images):
+        x = np.asarray(images, np.float32).reshape(len(images), -1)
+        x -= x.mean(axis=1, keepdims=True)
+        return x / np.maximum(np.linalg.norm(x, axis=1, keepdims=True), 1e-8)
+    cells = list(cells)
+    masks = [normalize_character(cell, threshold="lower" if retry else "otsu") for cell in cells]
+    refs = vectors([templates[f][ch] for f, ch in keys])
+    scores = cv.gemm(vectors(masks), refs, 1, None, 0, flags=cv.GEMM_2_T)
+    results = []
+    for mask, row in zip(masks, scores):
+        best = {}
+        if mask.any():
+            for (font, ch), score in zip(keys, row):
+                if ch not in best or score > best[ch]["score"]:
+                    best[ch] = dict(letter=ch, font=font, score=float(score))
+        results.append(rank_scores(best, mask, ("edge", "guarded_tail") if retry else ()))
+    if not retry:
+        indices = [i for i, item in enumerate(results) if item["letter"] in _RETRY]
+        if indices:
+            revised = _batch_readings([cells[i] for i in indices], templates, retry=True)
+            for i, item in zip(indices, revised):
+                if item["letter"] in _RETRY:
+                    results[i] = item
+    return results
 
 
 def recognize_grid(patches, templates, *, mode="baseline"):
@@ -149,7 +195,8 @@ def recognize_grid(patches, templates, *, mode="baseline"):
         "candidates": np.empty(shape, dtype=object),
     }
     cells = (patches[pos] for pos in np.ndindex(shape))
-    readings = (_shape_readings(cells, templates, mode) if mode in _SHAPE_MODES else
+    readings = (_batch_readings(cells, templates) if mode == "batch" else
+                _shape_readings(cells, templates, mode) if mode in _SHAPE_MODES else
                 (read_cell(cell, templates, mode) for cell in cells))
     for pos, reading in zip(np.ndindex(shape), readings):
         result["letters"][pos] = reading["letter"]

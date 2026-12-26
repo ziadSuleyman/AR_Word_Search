@@ -41,11 +41,16 @@ def resolve_orientation(patches, templates, words, *, tolerant=False, mode="base
     turns, reading, hits = winner
     if tolerant:
         hits = search_with_fallback(reading, words, max_gap=max_gap)
-    ids = np.arange(np.prod(patches.shape[:2])).reshape(patches.shape[:2])
+    attach_source_cells(hits, patches.shape[:2], turns)
+    return dict(rotation_ccw=90 * turns, counts=counts, reading=reading, hits=hits)
+
+
+def attach_source_cells(hits, shape, turns):
+    """Map corrected paths back to the original T2 cell order in place."""
+    ids = np.arange(np.prod(shape)).reshape(shape)
     source = np.rot90(ids, turns)
     for hit in hits:
         for match in hit["matches"]:
             match["source_cells"] = [
-                divmod(int(source[pos]), patches.shape[1]) for pos in match["cells"]
+                divmod(int(source[pos]), shape[1]) for pos in match["cells"]
             ]
-    return dict(rotation_ccw=90 * turns, counts=counts, reading=reading, hits=hits)
