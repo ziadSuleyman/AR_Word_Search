@@ -251,14 +251,67 @@ def live_ar(source=0, word_file='words.txt', blur_threshold=400, *, display=True
                 seconds_from_lock=delays, **counts)
 
 
+def arabic_image(source, word_file, *, display=True):
+    from ar_wordsearch.arabic.pipeline import ArabicWordSearchPipeline
+
+    path = Path(source).expanduser().resolve()
+    if path.suffix.lower() not in {".png", ".jpg", ".jpeg", ".bmp", ".webp", ".tif", ".tiff"}:
+        raise ValueError("Arabic mode requires a still image via --source")
+    image = cv2.imdecode(np.fromfile(path, dtype=np.uint8), cv2.IMREAD_COLOR)
+    if image is None:
+        raise ValueError(f"Cannot decode {path}")
+    lines = word_file.expanduser().read_text(encoding="utf-8-sig").splitlines()
+    words = list(dict.fromkeys(line.strip() for line in lines if line.strip()))
+    roots = (Path.cwd(), *path.parents, *Path(__file__).resolve().parents)
+    folder = next((p / "data/ground_truth" for p in roots
+                   if (p / "data/ground_truth/arabic_character_rules.json").is_file()), None)
+    if folder is None:
+        raise ValueError("Arabic references missing. Run from the project root.")
+    reader = ArabicWordSearchPipeline(folder / "arabic_body_reference.npz",
+                                      folder / "arabic_character_rules.json")
+    result = reader.process(image, words)
+    hits = result["words"]
+    found = sum(bool(matches) for matches in hits.values())
+    height, width = image.shape[:2]
+    thickness = max(2, round(0.55 * min(height/result["rows"], width/result["columns"])))
+    overlay = image.copy()
+    for i, (word, matches) in enumerate(hits.items()):
+        print(f"{word}: {len(matches)}", [(m["start"], m["end"]) for m in matches])
+        color = cv2.cvtColor(np.uint8([[[i * 67 % 180, 215, 245]]]), cv2.COLOR_HSV2BGR)[0, 0].tolist()
+        for match in matches:
+            cv2.line(overlay, match["start_pixel"], match["end_pixel"], color, thickness, cv2.LINE_AA)
+    canvas = cv2.addWeighted(image, 0.58, overlay, 0.42, 0)
+    summary = f'{result["rows"]} x {result["columns"]} | Found {found}/{len(hits)}'
+    if display:
+        scale = min(1.0, 1200 / width, 720 / height)
+        preview = cv2.resize(canvas, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+        title = f"Arabic Word Search | {summary} | Press any key to close"
+        cv2.imshow(title, preview)
+        try:
+            while cv2.waitKey(50) < 0 and cv2.getWindowProperty(title, cv2.WND_PROP_VISIBLE) > 0:
+                pass
+        finally:
+            cv2.destroyAllWindows()
+    return summary
+
+
 def main():
     parser = argparse.ArgumentParser(description="Live AR word search")
-    parser.add_argument("--source", default="0", help="Camera index or video path")
-    parser.add_argument("--words", required=True, type=Path, help="5-10 English words, one per line")
+    parser.add_argument("--language", choices=("en", "ar"), default="en", help="English live AR or Arabic image")
+    parser.add_argument("--source", default="0", help="Camera index or video (en), still image (ar)")
+    parser.add_argument("--words", required=True, type=Path, help="UTF-8 word list, one per line (5-10 for English)")
     parser.add_argument("--debug", action="store_true", help="Show tracking and mask diagnostics")
     parser.add_argument("--mirror", action="store_true", help="Mirror camera and highlights before drawing text")
-    parser.add_argument("--headless", action="store_true", help="Evaluate a video without opening a window")
+    parser.add_argument("--headless", action="store_true", help="Evaluate a video or Arabic image without a window")
     args = parser.parse_args()
+    if args.language == "ar":
+        if args.debug or args.mirror:
+            parser.error("--debug and --mirror apply to English live AR only")
+        try:
+            print(arabic_image(args.source, args.words, display=not args.headless))
+        except (OSError, ValueError, RuntimeError, cv2.error) as error:
+            parser.error(str(error))
+        return
     source = int(args.source) if args.source.isdecimal() else args.source
     if args.headless and isinstance(source, int):
         parser.error("--headless requires a video path")

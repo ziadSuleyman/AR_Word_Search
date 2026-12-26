@@ -1,0 +1,59 @@
+AR Word Search | Run Guide
+==========================
+
+Open PowerShell in the project root (the folder containing pyproject.toml).
+Use Python 3.10 or later. You can run the application without opening Jupyter.
+
+First-time setup
+----------------
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -e .
+
+For later sessions, activate the environment and choose one command below.
+.\.venv\Scripts\Activate.ps1
+
+1. English live AR (T1-T5)
+---------------------------
+Start with the recorded video to test the full pipeline without a camera.
+python -m ar_wordsearch --source data/test_images/jobs_12x12_camera_test.mp4 --words data/ground_truth/jobs_12x12.txt
+
+Use the default camera. Hold the JOBS puzzle in view until the highlights appear.
+python -m ar_wordsearch --source 0 --words data/ground_truth/jobs_12x12.txt
+
+Start the camera with tracking diagnostics enabled.
+python -m ar_wordsearch --source 0 --words data/ground_truth/jobs_12x12.txt --debug
+
+Keyboard controls (click the video window first)
+  D         Toggle debug mode
+  O         Toggle the occlusion mask
+  M         Toggle motion smoothing
+  W         Switch to the next valid word list and restart detection
+  R         Reset tracking and detect the grid again
+  S         Save a snapshot
+  Q or Esc  Exit
+
+2. Arabic bonus (B1-B2)
+------------------------
+Arabic mode uses still images. Each example pairs a grid with its word list.
+The window shows highlighted matches. The terminal prints the occurrence
+count and cell coordinates for each word. Press any key in the window to close it.
+
+12 x 12 reference puzzle
+python -m ar_wordsearch --language ar --source data/test_images/arabic_wordsearch_clean_12x12.png --words data/ground_truth/arabic_words_12x12.txt
+
+10 x 10 test puzzle
+python -m ar_wordsearch --language ar --source data/test_images/arabic_wordsearch_test_10x10.png --words data/ground_truth/arabic_words_10x10.txt
+
+8 x 10 test puzzle
+python -m ar_wordsearch --language ar --source data/test_images/arabic_wordsearch_test_8x10.png --words data/ground_truth/arabic_words_8x10.txt
+
+3. Custom inputs and options
+----------------------------
+Replace --source and --words with the matching input and word list paths.
+Use a UTF-8 text file with one word per line. English mode requires 5-10 words.
+Enclose paths containing spaces in double quotes.
+Add --headless to a recorded video or Arabic image command to skip the window.
+
+Show all options
+python -m ar_wordsearch --help
